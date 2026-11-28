@@ -1,0 +1,35 @@
+name: Policy checks
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+jobs:
+  policy-checks:
+    name: Policy checks
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+
+      - name: Install pytest
+        run: python -m pip install pytest
+
+      - name: Run unit tests (pytest)
+        run: python -m pytest -v
+
+      # "success() || failure()" runs this step even if an earlier check
+      # failed, so one run reports every problem. The job still fails.
+      - name: Validate announcements against ROAs (rov_validate.py)
+        if: success() || failure()
+        run: python rov_validate.py
+
+      - name: Lint router configs (audit_configs.py)
+        if: success() || failure()
+        run: python audit_configs.py
